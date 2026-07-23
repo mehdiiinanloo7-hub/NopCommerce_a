@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using System.util;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Nop.Core;
 using Nop.Core.Caching;
@@ -12,6 +13,7 @@ using Nop.Core.Domain.Security;
 using Nop.Core.Domain.Shipping;
 using Nop.Core.Domain.Tax;
 using Nop.Core.Domain.Vendors;
+using Nop.Services;
 using Nop.Services.Attributes;
 using Nop.Services.Catalog;
 using Nop.Services.Common;
@@ -399,6 +401,7 @@ public partial class ShoppingCartModelFactory : IShoppingCartModelFactory
             ProductSeName = await _urlRecordService.GetSeNameAsync(product),
             Quantity = sci.Quantity,
             AttributeInfo = await _productAttributeFormatter.FormatAttributesAsync(product, sci.AttributesXml),
+            VendorId = product.VendorId,
         };
 
         //allow editing?
@@ -772,6 +775,23 @@ public partial class ShoppingCartModelFactory : IShoppingCartModelFactory
         return model;
     }
 
+    protected virtual async Task<List<SelectListItem>> PrepareAvailableVendorsList(Customer customer, int storeId)
+    {
+        var cart = await _shoppingCartService.GetShoppingCartAsync(customer, ShoppingCartType.ShoppingCart, storeId, ignoreAllowMultiVendorShoppingCartSetting: true);
+
+        var vendors = await cart
+            .SelectAwait(async sci => await _vendorService.GetVendorByProductIdAsync(sci.ProductId))
+            .Where(v => v != null)
+            .OrderBy(v => v.DisplayOrder).ThenBy(v => v.Id)
+            .ToListAsync();
+
+        return vendors.Select(v => new SelectListItem
+        {
+            Text = v.Name,
+            Value = v.Id.ToString()
+        }).ToList();
+    }
+
     #endregion
 
     #region Methods
@@ -949,6 +969,16 @@ public partial class ShoppingCartModelFactory : IShoppingCartModelFactory
             model.Items.Add(cartItemModel);
         }
 
+        if (!_shoppingCartSettings.AllowMultiVendorShoppingCart)
+        {
+            model.SelectedVendorId = await _genericAttributeService.GetAttributeAsync<int>(customer, NopCustomerDefaults.ShoppingCartVendorAttribute, store.Id);
+            model.AvailableVendors = await PrepareAvailableVendorsList(customer, store.Id);
+
+            model.DisplayVendorList = model.AvailableVendors.Count > 1;
+
+            model.AvailableVendors.Insert(0, new(await _localizationService.GetResourceAsync("ShoppingCart.VendorList.All"), "0"));
+        }
+
         //payment methods
         //all payment methods (do not filter by country here as it could be not specified yet)
         var paymentMethods = await (await _paymentPluginManager
@@ -1074,7 +1104,7 @@ public partial class ShoppingCartModelFactory : IShoppingCartModelFactory
         if (customer.HasShoppingCartItems)
         {
             var store = await _storeContext.GetCurrentStoreAsync();
-            var cart = await _shoppingCartService.GetShoppingCartAsync(customer, ShoppingCartType.ShoppingCart, store.Id);
+            var cart = await _shoppingCartService.GetShoppingCartAsync(customer, ShoppingCartType.ShoppingCart, store.Id, ignoreAllowMultiVendorShoppingCartSetting: true);
 
             if (cart.Any())
             {

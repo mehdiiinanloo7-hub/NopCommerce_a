@@ -124,4 +124,9 @@ public partial class ShoppingCartSettings : ISettings
     /// Gets or sets a value indicating whether a customer will see quantity of attribute values associated to products (when qty > 1)
     /// </summary>
     public bool RenderAssociatedAttributeValueQuantity { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether a checkout will be restricted by a single vendor on the shopping cart page
+    /// </summary>
+    public bool AllowMultiVendorShoppingCart { get; set; }
 }

@@ -669,11 +669,12 @@ public partial class CustomerService : ICustomerService
     /// <param name="clearRewardPoints">A value indicating whether to clear "Use reward points" flag</param>
     /// <param name="clearShippingMethod">A value indicating whether to clear selected shipping method</param>
     /// <param name="clearPaymentMethod">A value indicating whether to clear selected payment method</param>
+    /// <param name="clearSelectedVendor">A value indicating whether to clear selected vendor</param>
     /// <returns>A task that represents the asynchronous operation</returns>
     public virtual async Task ResetCheckoutDataAsync(Customer customer, int storeId,
         bool clearCouponCodes = false, bool clearCheckoutAttributes = false,
         bool clearRewardPoints = true, bool clearShippingMethod = true,
-        bool clearPaymentMethod = true)
+        bool clearPaymentMethod = true, bool clearSelectedVendor = true)
     {
         ArgumentNullException.ThrowIfNull(customer);
 
@@ -704,6 +705,10 @@ public partial class CustomerService : ICustomerService
         //clear selected payment method
         if (clearPaymentMethod)
             await _genericAttributeService.SaveAttributeAsync<string>(customer, NopCustomerDefaults.SelectedPaymentMethodAttribute, null, storeId);
+
+        //clear selected vendor
+        if (clearSelectedVendor)
+            await _genericAttributeService.SaveAttributeAsync<int?>(customer, NopCustomerDefaults.ShoppingCartVendorAttribute, null, storeId);
 
         await _eventPublisher.PublishAsync(new ResetCheckoutDataEvent(customer, storeId));
     }

@@ -826,7 +826,7 @@ public partial class ShoppingCartController : BasePublicController
             var store = await _storeContext.GetCurrentStoreAsync();
             //search with the same cart type as specified
             var cart = await _shoppingCartService.GetShoppingCartAsync(await _workContext.GetCurrentCustomerAsync(), 
-                (ShoppingCartType)shoppingCartTypeId, store.Id, customWishlistId: customwishlistid);
+                (ShoppingCartType)shoppingCartTypeId, store.Id, customWishlistId: customwishlistid, ignoreAllowMultiVendorShoppingCartSetting: true);
 
             updatecartitem = cart.FirstOrDefault(x => x.Id == updatecartitemid);
             //not found? let's ignore it. in this case we'll add a new item
@@ -1247,7 +1247,9 @@ public partial class ShoppingCartController : BasePublicController
             return RedirectToRoute(NopRouteNames.General.HOMEPAGE);
 
         var store = await _storeContext.GetCurrentStoreAsync();
+
         var cart = await _shoppingCartService.GetShoppingCartAsync(await _workContext.GetCurrentCustomerAsync(), ShoppingCartType.ShoppingCart, store.Id);
+
         var model = new ShoppingCartModel();
         model = await _shoppingCartModelFactory.PrepareShoppingCartModelAsync(model, cart);
         return View(model);
@@ -1264,6 +1266,22 @@ public partial class ShoppingCartController : BasePublicController
             return Challenge();
 
         return RedirectToRoute(NopRouteNames.General.CART);
+    }
+
+
+    [HttpPost, ActionName("Cart")]
+    [FormValueRequired("changevendorcart")]
+    public virtual async Task<IActionResult> ChangeVendorCart(ShoppingCartModel model, IFormCollection form)
+    {
+        if (!await _permissionService.AuthorizeAsync(StandardPermission.PublicStore.ENABLE_SHOPPING_CART))
+            return RedirectToRoute(NopRouteNames.General.HOMEPAGE);
+
+        var customer = await _workContext.GetCurrentCustomerAsync();
+        var store = await _storeContext.GetCurrentStoreAsync();
+
+        await _genericAttributeService.SaveAttributeAsync(customer, NopCustomerDefaults.ShoppingCartVendorAttribute, model.SelectedVendorId, store.Id);
+
+        return await Cart();
     }
 
     [HttpPost, ActionName("Cart")]

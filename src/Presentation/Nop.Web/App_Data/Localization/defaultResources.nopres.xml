@@ -9665,6 +9665,12 @@
   <LocaleResource Name="Admin.Configuration.Settings.ShoppingCart.AllowMultipleWishlist.Hint">
     <Value>A value indicating whether customers can use multiple wishlists.</Value>
   </LocaleResource>
+  <LocaleResource Name="Admin.Configuration.Settings.ShoppingCart.AllowMultiVendorShoppingCart">
+    <Value>Allow multi-vendor shopping cart</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Configuration.Settings.ShoppingCart.AllowMultiVendorShoppingCart.Hint">
+    <Value>Check this option to allow buyers to check out products from different vendors in a single transaction.</Value>
+  </LocaleResource>
   <LocaleResource Name="Admin.Configuration.Settings.ShoppingCart.AllowOutOfStockItemsToBeAddedToWishlist">
     <Value>Allow 'out of stock' items to be added to wishlist</Value>
   </LocaleResource>
@@ -20788,6 +20794,9 @@
   <LocaleResource Name="ShoppingCart.SelectAttribute">
     <Value>Please select {0}</Value>
   </LocaleResource>
+  <LocaleResource Name="ShoppingCart.SelectVendorToCheckout">
+    <Value>Please select a vendor before proceeding to checkout</Value>
+  </LocaleResource>
   <LocaleResource Name="ShoppingCart.SenderEmailError">
     <Value>Enter valid sender email</Value>
   </LocaleResource>
@@ -20865,6 +20874,9 @@
   </LocaleResource>
   <LocaleResource Name="ShoppingCart.UpdateCart">
     <Value>Update shopping cart</Value>
+  </LocaleResource>
+  <LocaleResource Name="ShoppingCart.VendorList.All">
+    <Value>All</Value>
   </LocaleResource>
   <LocaleResource Name="ShoppingCart.VendorName">
     <Value>Vendor name</Value>

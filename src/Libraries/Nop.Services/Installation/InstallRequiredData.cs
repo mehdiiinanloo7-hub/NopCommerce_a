@@ -1849,7 +1849,8 @@ public partial class InstallationService
             RoundPricesDuringCalculation = true,
             GroupTierPricesForDistinctShoppingCartItems = false,
             AllowCartItemEditing = true,
-            RenderAssociatedAttributeValueQuantity = true
+            RenderAssociatedAttributeValueQuantity = true,
+            AllowMultiVendorShoppingCart = true,
         });
 
         await SaveSettingAsync(dictionary, new OrderSettings

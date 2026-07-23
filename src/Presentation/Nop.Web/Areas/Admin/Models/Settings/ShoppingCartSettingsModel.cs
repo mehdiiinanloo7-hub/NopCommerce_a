@@ -96,5 +96,9 @@ public partial record ShoppingCartSettingsModel : BaseNopModel, ISettingsModel
     public bool GroupTierPricesForDistinctShoppingCartItems { get; set; }
     public bool GroupTierPricesForDistinctShoppingCartItems_OverrideForStore { get; set; }
 
+    [NopResourceDisplayName("Admin.Configuration.Settings.ShoppingCart.AllowMultiVendorShoppingCart")]
+    public bool AllowMultiVendorShoppingCart { get; set; }
+    public bool AllowMultiVendorShoppingCart_OverrideForStore { get; set; }
+
     #endregion
 }

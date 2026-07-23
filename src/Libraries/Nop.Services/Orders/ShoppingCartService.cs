@@ -51,6 +51,7 @@ public partial class ShoppingCartService : IShoppingCartService
     protected readonly IProductAttributeParser _productAttributeParser;
     protected readonly IProductAttributeService _productAttributeService;
     protected readonly IProductService _productService;
+    protected readonly IRepository<Product> _productRepository;
     protected readonly IRepository<ShoppingCartItem> _sciRepository;
     protected readonly IShippingService _shippingService;
     protected readonly IShortTermCacheManager _shortTermCacheManager;
@@ -87,6 +88,7 @@ public partial class ShoppingCartService : IShoppingCartService
         IProductAttributeParser productAttributeParser,
         IProductAttributeService productAttributeService,
         IProductService productService,
+        IRepository<Product> productRepository,
         IRepository<ShoppingCartItem> sciRepository,
         IShippingService shippingService,
         IShortTermCacheManager shortTermCacheManager,
@@ -119,6 +121,7 @@ public partial class ShoppingCartService : IShoppingCartService
         _productAttributeParser = productAttributeParser;
         _productAttributeService = productAttributeService;
         _productService = productService;
+        _productRepository = productRepository;
         _sciRepository = sciRepository;
         _shippingService = shippingService;
         _shortTermCacheManager = shortTermCacheManager;
@@ -746,12 +749,13 @@ public partial class ShoppingCartService : IShoppingCartService
     /// <param name="createdFromUtc">Created date from (UTC); pass null to load all records</param>
     /// <param name="createdToUtc">Created date to (UTC); pass null to load all records</param>
     /// <param name="customWishlistId">Custom wishlist identifier; pass 0 to load all records from all wishlists, pass null to load records from the default wishlist</param>
+    /// <param name="ignoreAllowMultiVendorShoppingCartSetting"></param>
     /// <returns>
     /// A task that represents the asynchronous operation
     /// The task result contains the shopping Cart
     /// </returns>
     public virtual async Task<IList<ShoppingCartItem>> GetShoppingCartAsync(Customer customer, ShoppingCartType? shoppingCartType = null,
-        int storeId = 0, int? productId = null, DateTime? createdFromUtc = null, DateTime? createdToUtc = null, int? customWishlistId = null)
+        int storeId = 0, int? productId = null, DateTime? createdFromUtc = null, DateTime? createdToUtc = null, int? customWishlistId = null, bool ignoreAllowMultiVendorShoppingCartSetting = false)
     {
         ArgumentNullException.ThrowIfNull(customer);
 
@@ -773,13 +777,25 @@ public partial class ShoppingCartService : IShoppingCartService
         if (productId > 0)
             items = items.Where(item => item.ProductId == productId);
 
+        if (!ignoreAllowMultiVendorShoppingCartSetting && shoppingCartType == ShoppingCartType.ShoppingCart && !_shoppingCartSettings.AllowMultiVendorShoppingCart)
+        {
+            var vendorId = await _genericAttributeService.GetAttributeAsync<int>(customer, NopCustomerDefaults.ShoppingCartVendorAttribute, storeId);
+            if (vendorId > 0)
+            {
+                items = from item in items
+                        join p in _productRepository.Table on item.ProductId equals p.Id
+                        where p.VendorId == vendorId
+                        select item;
+            }
+        }
+
         //filter shopping cart items by date
         if (createdFromUtc.HasValue)
             items = items.Where(item => createdFromUtc.Value <= item.CreatedOnUtc);
         if (createdToUtc.HasValue)
             items = items.Where(item => createdToUtc.Value >= item.CreatedOnUtc);
 
-        return await _shortTermCacheManager.GetAsync(async () => await items.ToListAsync(), NopOrderDefaults.ShoppingCartItemsAllCacheKey, customer, shoppingCartType, storeId, productId, createdFromUtc, createdToUtc, customWishlistId);
+        return await _shortTermCacheManager.GetAsync(async () => await items.ToListAsync(), NopOrderDefaults.ShoppingCartItemsAllCacheKey, customer, shoppingCartType, storeId, productId, createdFromUtc, createdToUtc, customWishlistId, ignoreAllowMultiVendorShoppingCartSetting);
     }
 
     /// <summary>
@@ -1177,6 +1193,7 @@ public partial class ShoppingCartService : IShoppingCartService
 
         var hasStandardProducts = false;
         var hasRecurringProducts = false;
+        var vendorsIds = new HashSet<int>();
 
         foreach (var sci in shoppingCart)
         {
@@ -1191,11 +1208,16 @@ public partial class ShoppingCartService : IShoppingCartService
                 hasRecurringProducts = true;
             else
                 hasStandardProducts = true;
+
+            vendorsIds.Add(product.VendorId);
         }
 
         //don't mix standard and recurring products
         if (hasStandardProducts && hasRecurringProducts)
             warnings.Add(await _localizationService.GetResourceAsync("ShoppingCart.CannotMixStandardAndAutoshipProducts"));
+
+        if (!_shoppingCartSettings.AllowMultiVendorShoppingCart && vendorsIds.Count > 1)
+            warnings.Add(await _localizationService.GetResourceAsync("ShoppingCart.SelectVendorToCheckout"));
 
         //recurring cart validation
         if (hasRecurringProducts)
@@ -1584,7 +1606,7 @@ public partial class ShoppingCartService : IShoppingCartService
         //reset checkout info
         await _customerService.ResetCheckoutDataAsync(customer, storeId);
 
-        var cart = await GetShoppingCartAsync(customer, shoppingCartType, storeId);
+        var cart = await GetShoppingCartAsync(customer, shoppingCartType, storeId, ignoreAllowMultiVendorShoppingCartSetting: true);
 
         var shoppingCartItem = await FindShoppingCartItemInTheCartAsync(cart,
             shoppingCartType, product, attributesXml, customerEnteredPrice,

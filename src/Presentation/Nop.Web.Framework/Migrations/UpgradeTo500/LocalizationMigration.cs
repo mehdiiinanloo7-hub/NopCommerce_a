@@ -833,6 +833,12 @@ public class LocalizationMigration : MigrationBase
             //#8229
             ["Admin.Configuration.Settings.Order.DownloadableProductsReturnRequestsAllowed"] = "Allow return requests for downloadable products",
             ["Admin.Configuration.Settings.Order.DownloadableProductsReturnRequestsAllowed.Hint"] = "Check this option to allow return requests for downloadable products.",
+
+            //#56
+            ["Admin.Configuration.Settings.ShoppingCart.AllowMultiVendorShoppingCart"] = "Allow multi-vendor shopping cart",
+            ["Admin.Configuration.Settings.ShoppingCart.AllowMultiVendorShoppingCart.Hint"] = "Check this option to allow buyers to check out products from different vendors in a single transaction.",
+            ["ShoppingCart.VendorList.All"] = "All",
+            ["ShoppingCart.SelectVendorToCheckout"] = "Please select a vendor before proceeding to checkout"
         });
 
         #endregion

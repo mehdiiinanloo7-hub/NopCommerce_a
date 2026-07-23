@@ -277,7 +277,7 @@ public partial class GdprService : IGdprService
             await _externalAuthenticationService.DeleteExternalAuthenticationRecordAsync(ear);
 
         //shopping cart items
-        foreach (var sci in await _shoppingCartService.GetShoppingCartAsync(customer))
+        foreach (var sci in await _shoppingCartService.GetShoppingCartAsync(customer, ignoreAllowMultiVendorShoppingCartSetting: true))
             await _shoppingCartService.DeleteShoppingCartItemAsync(sci);
 
         //private messages (sent)
