@@ -248,7 +248,7 @@ public partial class ProductModelFactory : IProductModelFactory
             priceModel.PriceValue = finalPrice;
 
             //PAngV default baseprice (used in Germany)
-            var basePrice = await _productService.GetBaseProductPriceAsync(product, finalPriceBase);
+            var basePrice = await _productService.GetBaseProductPriceAsync(product, finalPrice);
             priceModel.BasePricePAngV = await _priceFormatter.FormatBasePriceAsync(product, basePrice);
             priceModel.BasePricePAngVValue = basePrice;
         }
@@ -533,7 +533,7 @@ public partial class ProductModelFactory : IProductModelFactory
         }
 
         //PAngV default base price (used in Germany)
-        var basePrice = await _productService.GetBaseProductPriceAsync(product, finalPriceWithDiscountBase);
+        var basePrice = await _productService.GetBaseProductPriceAsync(product, finalPriceWithDiscount);
         model.BasePricePAngV = await _priceFormatter.FormatBasePriceAsync(product, basePrice);
         model.BasePricePAngVValue = basePrice;
 

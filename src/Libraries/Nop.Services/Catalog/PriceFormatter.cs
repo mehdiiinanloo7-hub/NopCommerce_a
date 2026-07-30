@@ -486,8 +486,7 @@ public partial class PriceFormatter : IPriceFormatter
         if (!product.BasepriceEnabled || !basePrice.HasValue)
             return null;
 
-        var basePriceInCurrentCurrency = await _currencyService.ConvertFromPrimaryStoreCurrencyAsync(basePrice.Value, await _workContext.GetWorkingCurrencyAsync());
-        var basePriceStr = await FormatPriceAsync(basePriceInCurrentCurrency, true, false);
+        var basePriceStr = await FormatPriceAsync(basePrice.Value, true, false);
 
         var referenceAmount = product.BasepriceBaseAmount;
         
